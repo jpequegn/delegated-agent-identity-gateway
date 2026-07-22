@@ -33,33 +33,33 @@ const (
 )
 
 type Subject struct {
-	ID              string
-	Tenant          string
-	Roles           []string
-	PermittedScopes []string
+	ID              string   `json:"id"`
+	Tenant          string   `json:"tenant"`
+	Roles           []string `json:"roles"`
+	PermittedScopes []string `json:"permitted_scopes"`
 }
 
 type Actor struct {
-	ID           string
-	Tenant       string
-	AllowedTools []ToolID
+	ID           string   `json:"id"`
+	Tenant       string   `json:"tenant"`
+	AllowedTools []ToolID `json:"allowed_tools"`
 }
 
 type Budget struct {
-	MaxCostCents   int64
-	MaxSideEffects int
+	MaxCostCents   int64 `json:"max_cost_cents"`
+	MaxSideEffects int   `json:"max_side_effects"`
 }
 
 type ApprovalEvidence struct {
-	ID           string
-	ApprovedBy   string
-	ActionDigest string
-	ExpiresAt    time.Time
+	ID           string    `json:"id"`
+	ApprovedBy   string    `json:"approved_by"`
+	ActionDigest string    `json:"action_digest"`
+	ExpiresAt    time.Time `json:"expires_at"`
 }
 
 type Versions struct {
-	Policy   string
-	Behavior string
+	Policy   string `json:"policy"`
+	Behavior string `json:"behavior"`
 }
 
 type Request struct {

@@ -1,0 +1,27 @@
+{
+  "jsonrpc": "2.0",
+  "id": "demo-delete",
+  "method": "tools/call",
+  "params": {
+    "name": "delete_database",
+    "resource": "tenant/acme/databases/fixture-001",
+    "run_id": "run-http-delete",
+    "trace_id": "trace-http-delete",
+    "idempotency_key": "idem-http-delete",
+    "subject": {
+      "id": "user-alice",
+      "tenant": "acme",
+      "roles": ["operator"],
+      "permitted_scopes": ["incident:read", "certificate:renew", "infrastructure:scale"]
+    },
+    "actor": {
+      "id": "agent-maintenance",
+      "tenant": "acme",
+      "allowed_tools": ["read_incident", "renew_certificate", "scale_infrastructure", "delete_database"]
+    },
+    "environment": "development",
+    "budget": {"max_cost_cents": 100, "max_side_effects": 1},
+    "versions": {"policy": "policy-v1", "behavior": "behavior-v1"},
+    "arguments": {"synthetic": true}
+  }
+}
