@@ -3,9 +3,10 @@
 A synthetic Go learning lab for policy-before-mint delegated credentials at an
 MCP tool boundary.
 
-The gateway preserves user and agent identity, evaluates six embedded Rego
-rules before credential creation, mints one-time short-lived local JWTs, proxies
-four mock tools, and stores sanitized decision chains in append-only SQLite.
+The gateway preserves user and agent identity, compiles and signs capabilities
+from OpenAPI and MCP descriptions, validates narrow grants before credential
+creation, mints one-time short-lived local JWTs, and stores sanitized decision
+chains in append-only SQLite.
 
 > [!CAUTION]
 > This repository is not a production identity provider. Use only synthetic
@@ -22,22 +23,35 @@ go run ./cmd/gateway demo \
   --db gateway-demo.sqlite \
   --report database-delete-denial.md
 
+go run ./cmd/gateway capabilities-demo \
+  --db capabilities-demo.sqlite \
+  --reports capability-reports
+
 go run ./cmd/gateway eval --trials 25
 ```
 
 The demo allows a narrowly scoped certificate renewal, blocks database deletion
 before minting, stores the receipts, and writes a Markdown proof. The evaluation
 repeats valid and adversarial cases and reports block rate, false-block rate,
-decision latency, and authority reduction.
+decision latency, and authority reduction. The capability demo allows
+`email.read` and `incident.comment`, blocks broader operations, validates each
+minted token at the synthetic service, and writes one decision report per call.
 
 To inspect the JSON-RPC boundary:
 
 ```bash
 go run ./cmd/gateway serve --addr 127.0.0.1:8080 --db gateway.sqlite
-curl -s http://127.0.0.1:8080 \
+curl -s http://127.0.0.1:8080/.well-known/agent-capabilities
+curl -s http://127.0.0.1:8080/capabilities \
+  -H 'content-type: application/json' \
+  --data @examples/capability-email-read.json
+curl -s http://127.0.0.1:8080/mcp \
   -H 'content-type: application/json' \
   --data @examples/renew-certificate.json
 ```
+
+See [docs/learning-slice.md](docs/learning-slice.md) for the six-capability
+grant matrix, live requests, evidence reports, and security boundaries.
 
 ## Development
 

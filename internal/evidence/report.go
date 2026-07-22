@@ -41,7 +41,11 @@ func MarkdownReport(receipts []Receipt) string {
 		builder.WriteString("No receipts found.\n")
 		return builder.String()
 	}
-	fmt.Fprintf(&builder, "Run: `%s`  \nTrace: `%s`\n\n", receipts[0].RunID, receipts[0].TraceID)
+	first := receipts[0]
+	fmt.Fprintf(&builder, "Run: `%s`  \nTrace: `%s`  \n", first.RunID, first.TraceID)
+	fmt.Fprintf(&builder, "Subject: `%s`  \nAgent: `%s`  \nHost: `%s`  \n", first.SubjectID, first.ActorID, first.HostID)
+	fmt.Fprintf(&builder, "Grant: `%s`  \nCapability: `%s`  \n", first.GrantID, first.CapabilityID)
+	fmt.Fprintf(&builder, "Catalog: `%s`  \nPolicy: `%s`\n\n", first.CatalogVersion, first.PolicyVersion)
 	builder.WriteString("| Seq | Stage | Outcome | Reason | Credential minted | Evidence |\n")
 	builder.WriteString("| ---: | --- | --- | --- | --- | --- |\n")
 	minted := false
@@ -53,6 +57,9 @@ func MarkdownReport(receipts []Receipt) string {
 	}
 	if !minted {
 		builder.WriteString("\nNo credential was minted for this decision chain.\n")
+	} else {
+		fmt.Fprintf(&builder, "\nMinted authority: audience `%s`, resource digest `%s`, scope digest `%s`.\n",
+			first.Audience, first.ResourceDigest, first.ScopeDigest)
 	}
 	return builder.String()
 }

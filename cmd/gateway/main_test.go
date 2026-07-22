@@ -38,3 +38,38 @@ func TestRunEvaluationJSON(t *testing.T) {
 		t.Fatalf("output = %s", output.String())
 	}
 }
+
+func TestRunCapabilitiesDemoProducesAllowAndDenyReports(t *testing.T) {
+	directory := t.TempDir()
+	databasePath := filepath.Join(directory, "capabilities.sqlite")
+	reportsPath := filepath.Join(directory, "reports")
+	var output bytes.Buffer
+	if err := run(context.Background(), []string{
+		"capabilities-demo", "--db", databasePath, "--reports", reportsPath,
+	}, &output, &output); err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{
+		"email.read: ALLOW", "incident.comment: ALLOW", "email.send: BLOCK", "incident.close: BLOCK",
+		"catalog: signed catalog-v1 with 6 capabilities",
+	} {
+		if !strings.Contains(output.String(), expected) {
+			t.Fatalf("output missing %q:\n%s", expected, output.String())
+		}
+	}
+	allowed, err := os.ReadFile(filepath.Join(reportsPath, "email-read.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	denied, err := os.ReadFile(filepath.Join(reportsPath, "email-send.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(allowed), "Minted authority: audience `mcp://mail`") ||
+		!strings.Contains(string(denied), "No credential was minted") {
+		t.Fatalf("allowed report:\n%s\ndenied report:\n%s", allowed, denied)
+	}
+	if strings.Contains(string(allowed), "eyJ") || strings.Contains(string(denied), "eyJ") {
+		t.Fatal("report leaked a boundary token")
+	}
+}
