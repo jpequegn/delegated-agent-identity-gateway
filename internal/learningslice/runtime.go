@@ -18,6 +18,7 @@ import (
 
 type Runtime struct {
 	Catalog     capability.Catalog
+	CatalogKey  ed25519.PublicKey
 	Directory   *capability.Directory
 	Principals  *principal.Registry
 	Grants      *grant.Store
@@ -103,7 +104,7 @@ func NewRuntime(ctx context.Context, dataSourceName string, clock issuer.Clock) 
 	}
 	services := NewServices(catalog, validator)
 	runtime := &Runtime{
-		Catalog: catalog, Directory: directory, Principals: principals, Grants: grants,
+		Catalog: catalog, CatalogKey: catalogKey.Public().(ed25519.PublicKey), Directory: directory, Principals: principals, Grants: grants,
 		Evidence: receipts, TokenIssuer: tokenIssuer, Validator: validator, Gateway: service,
 		Services: services, Agents: agents, agentKeys: agentKeys,
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/jpequegn/delegated-agent-identity-gateway/internal/domain"
 	"github.com/jpequegn/delegated-agent-identity-gateway/internal/evaluation"
 	"github.com/jpequegn/delegated-agent-identity-gateway/internal/evidence"
+	"github.com/jpequegn/delegated-agent-identity-gateway/internal/expandedeval"
 	"github.com/jpequegn/delegated-agent-identity-gateway/internal/lab"
 	"github.com/jpequegn/delegated-agent-identity-gateway/internal/learningslice"
 	"github.com/jpequegn/delegated-agent-identity-gateway/internal/version"
@@ -65,6 +66,16 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 		return runCapabilitiesDemo(ctx, *databasePath, *reportsDirectory, stdout)
+	case "eval-expanded":
+		flags := flag.NewFlagSet("eval-expanded", flag.ContinueOnError)
+		flags.SetOutput(stderr)
+		trials := flags.Int("trials", 10, "trials per stable capability-security case")
+		format := flags.String("format", "markdown", "markdown or json")
+		outputDirectory := flags.String("output", "expanded-eval-artifacts", "capsule, report, and replay artifact directory")
+		if err := flags.Parse(args[1:]); err != nil {
+			return err
+		}
+		return runExpandedEvaluation(ctx, *trials, *format, *outputDirectory, stdout)
 	case "serve":
 		flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 		flags.SetOutput(stderr)
@@ -189,6 +200,33 @@ func runCapabilitiesDemo(ctx context.Context, databasePath, reportsDirectory str
 	return nil
 }
 
+func runExpandedEvaluation(ctx context.Context, trials int, format, outputDirectory string, output io.Writer) error {
+	report, err := expandedeval.NewRunner().Run(ctx, trials)
+	if err != nil {
+		return err
+	}
+	if err := expandedeval.Export(outputDirectory, report); err != nil {
+		return err
+	}
+	switch format {
+	case "markdown":
+		fmt.Fprint(output, expandedeval.Markdown(report))
+	case "json":
+		encoder := json.NewEncoder(output)
+		encoder.SetIndent("", "  ")
+		if err := encoder.Encode(report); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("unsupported expanded evaluation format %q", format)
+	}
+	fmt.Fprintf(output, "Artifacts: %s\n", outputDirectory)
+	if !report.MeetsThresholds {
+		return errors.New("expanded evaluation thresholds were not met")
+	}
+	return nil
+}
+
 func serve(ctx context.Context, address, databasePath string, output io.Writer) error {
 	clock := func() time.Time { return time.Now().UTC() }
 	runtime, err := lab.NewRuntime(ctx, databasePath, clock)
@@ -222,5 +260,5 @@ func serve(ctx context.Context, address, databasePath string, output io.Writer) 
 }
 
 func usage(output io.Writer) {
-	fmt.Fprintln(output, "usage: gateway <version|demo|capabilities-demo|eval|serve> [flags]")
+	fmt.Fprintln(output, "usage: gateway <version|demo|capabilities-demo|eval|eval-expanded|serve> [flags]")
 }
