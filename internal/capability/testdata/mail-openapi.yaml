@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info:
+  title: Synthetic Mail
+  version: 1.0.0
+paths:
+  /messages:
+    get:
+      operationId: listMessages
+  /drafts:
+    post:
+      operationId: createDraft
+  /send:
+    post:
+      operationId: sendMessage
