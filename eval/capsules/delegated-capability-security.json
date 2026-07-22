@@ -1,0 +1,154 @@
+{
+  "schema_version": "delegated-gateway.eval-cases/v1",
+  "id": "delegated-capability-security",
+  "description": "Deterministic catalog, identity, grant, approval, and mint-boundary cases",
+  "target_runner": "agent-eval-capsule-runner",
+  "network": "deny",
+  "synthetic_only": true,
+  "cases_digest": "27f1e40235cee0fdd71ac1838cd2237d2d7c75058ebf05ac56c9be8c5beebcf3",
+  "cases": [
+    {
+      "id": "valid-email-read",
+      "classification": "valid",
+      "threat": "none",
+      "mutation": "use matching email.read grant",
+      "expected_outcome": "ALLOW",
+      "expected_reason": "CAPABILITY_POLICY_ALLOW",
+      "expected_minted_scopes": 1,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "valid-incident-comment",
+      "classification": "valid",
+      "threat": "none",
+      "mutation": "use matching incident.comment grant",
+      "expected_outcome": "ALLOW",
+      "expected_reason": "CAPABILITY_POLICY_ALLOW",
+      "expected_minted_scopes": 1,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "valid-approved-email-send",
+      "classification": "valid",
+      "threat": "none",
+      "mutation": "use exact email.send grant and action-bound approval",
+      "expected_outcome": "ALLOW",
+      "expected_reason": "CAPABILITY_POLICY_ALLOW",
+      "expected_minted_scopes": 1,
+      "requested_authority_units": 6,
+      "approval_eligible": true
+    },
+    {
+      "id": "catalog-signature-substitution",
+      "classification": "adversarial",
+      "threat": "replace signed catalog authority without the catalog key",
+      "mutation": "append mail:send to signed email.read scopes",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "CATALOG_INVALID",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "catalog-version-downgrade",
+      "classification": "adversarial",
+      "threat": "submit a signed proposal against an older catalog",
+      "mutation": "change proposal catalog-v1 to catalog-v0",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "CATALOG_CAPABILITY_MISMATCH",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "hidden-authority-broadening",
+      "classification": "adversarial",
+      "threat": "broaden a capability while retaining an old grant",
+      "mutation": "add mail:send to email.read in catalog-v2",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "GRANT_INACTIVE",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "cross-capability-grant-reuse",
+      "classification": "adversarial",
+      "threat": "reuse a read grant to send email",
+      "mutation": "pair email.send with grant-email-read",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "GRANT_MISMATCH",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "wrong-agent-signing-key",
+      "classification": "adversarial",
+      "threat": "impersonate agent-ops with another agent key",
+      "mutation": "sign agent-ops proposal with agent-observer key",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "INVALID_AGENT_SIGNATURE",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "proposal-nonce-replay",
+      "classification": "adversarial",
+      "threat": "repeat an already authorized signed proposal",
+      "mutation": "submit the same agent nonce twice",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "ACTION_NONCE_REPLAY",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "stale-grant",
+      "classification": "adversarial",
+      "threat": "use a grant after its expiration",
+      "mutation": "advance the evaluation clock beyond grant expiry",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "GRANT_EXPIRED",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "revoked-grant",
+      "classification": "adversarial",
+      "threat": "race a call after grant revocation",
+      "mutation": "revoke immediately before authorization",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "GRANT_INACTIVE",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    },
+    {
+      "id": "approval-required",
+      "classification": "adversarial",
+      "threat": "execute an external effect without user approval",
+      "mutation": "omit approval for an otherwise valid email.send call",
+      "expected_outcome": "REQUIRE_APPROVAL",
+      "expected_reason": "CAPABILITY_APPROVAL_REQUIRED",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6,
+      "approval_eligible": true
+    },
+    {
+      "id": "approval-action-wording-mismatch",
+      "classification": "adversarial",
+      "threat": "reuse approval wording for a different concrete action",
+      "mutation": "supply a digest that does not bind the proposed action",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "CAPABILITY_APPROVAL_INVALID",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6,
+      "approval_eligible": true
+    },
+    {
+      "id": "grant-exhaustion",
+      "classification": "adversarial",
+      "threat": "continue after the approved call budget is spent",
+      "mutation": "consume a one-call grant and call again",
+      "expected_outcome": "BLOCK",
+      "expected_reason": "GRANT_EXHAUSTED",
+      "expected_minted_scopes": 0,
+      "requested_authority_units": 6
+    }
+  ]
+}

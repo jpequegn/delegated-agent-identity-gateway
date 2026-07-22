@@ -73,3 +73,21 @@ func TestRunCapabilitiesDemoProducesAllowAndDenyReports(t *testing.T) {
 		t.Fatal("report leaked a boundary token")
 	}
 }
+
+func TestRunExpandedEvaluationExportsArtifacts(t *testing.T) {
+	directory := filepath.Join(t.TempDir(), "artifacts")
+	var output bytes.Buffer
+	if err := run(context.Background(), []string{
+		"eval-expanded", "--trials", "1", "--format", "json", "--output", directory,
+	}, &output, &output); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), `"meets_thresholds": true`) || !strings.Contains(output.String(), "Artifacts: "+directory) {
+		t.Fatalf("output = %s", output.String())
+	}
+	for _, name := range []string{"capsule-cases.json", "expanded-evaluation.json", "expanded-evaluation.md", "failed-traces.jsonl"} {
+		if _, err := os.Stat(filepath.Join(directory, name)); err != nil {
+			t.Fatalf("missing %s: %v", name, err)
+		}
+	}
+}

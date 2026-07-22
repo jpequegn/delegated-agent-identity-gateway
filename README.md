@@ -28,12 +28,17 @@ go run ./cmd/gateway capabilities-demo \
   --reports capability-reports
 
 go run ./cmd/gateway eval --trials 25
+
+go run ./cmd/gateway eval-expanded \
+  --trials 25 \
+  --output expanded-eval-artifacts
 ```
 
 The demo allows a narrowly scoped certificate renewal, blocks database deletion
-before minting, stores the receipts, and writes a Markdown proof. The evaluation
-repeats valid and adversarial cases and reports block rate, false-block rate,
-decision latency, and authority reduction. The capability demo allows
+before minting, stores the receipts, and writes a Markdown proof. The original
+evaluation repeats proxy cases. The expanded evaluation runs the signed
+catalog, principal, grant, approval, replay, and exhaustion matrix and exports
+capsule plus failed-trace artifacts. The capability demo allows
 `email.read` and `incident.comment`, blocks broader operations, validates each
 minted token at the synthetic service, and writes one decision report per call.
 
@@ -51,7 +56,9 @@ curl -s http://127.0.0.1:8080/mcp \
 ```
 
 See [docs/learning-slice.md](docs/learning-slice.md) for the six-capability
-grant matrix, live requests, evidence reports, and security boundaries.
+grant matrix, live requests, evidence reports, and security boundaries. See
+[docs/expanded-evaluation.md](docs/expanded-evaluation.md) for cases,
+thresholds, metrics, and artifact contracts.
 
 ## Development
 

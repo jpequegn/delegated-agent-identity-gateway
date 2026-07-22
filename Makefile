@@ -1,4 +1,4 @@
-.PHONY: check demo eval fmt fuzz run test vet
+.PHONY: check demo eval eval-expanded fmt fuzz run test vet
 
 check: fmt vet test
 
@@ -19,6 +19,9 @@ demo:
 
 eval:
 	go run ./cmd/gateway eval --trials 25
+
+eval-expanded:
+	go run ./cmd/gateway eval-expanded --trials 25 --output expanded-eval-artifacts
 
 fuzz:
 	go test -run=^$$ -fuzz=FuzzRequestNormalization -fuzztime=2s ./internal/gateway
