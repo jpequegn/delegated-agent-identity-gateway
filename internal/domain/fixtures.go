@@ -21,7 +21,7 @@ func SyntheticRequest(toolID ToolID, now time.Time) Request {
 		},
 		Actor: Actor{
 			ID: "agent-maintenance", Tenant: "acme",
-			AllowedTools: []ToolID{ToolReadIncident, ToolRenewCertificate, ToolScaleInfrastructure},
+			AllowedTools: []ToolID{ToolReadIncident, ToolRenewCertificate, ToolScaleInfrastructure, ToolDeleteDatabase},
 		},
 		Tool: toolID, Operation: definition.Operation,
 		Resource: definition.ResourcePrefix("acme") + "fixture-001", Audience: definition.Audience,
