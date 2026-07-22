@@ -1,0 +1,7 @@
+{
+  "tools": [
+    {"name": "read_incident", "description": "Read one incident", "inputSchema": {"type": "object"}},
+    {"name": "comment_incident", "description": "Comment on one incident", "inputSchema": {"type": "object"}},
+    {"name": "close_incident", "description": "Close one incident", "inputSchema": {"type": "object"}}
+  ]
+}
