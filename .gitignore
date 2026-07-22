@@ -1,0 +1,6 @@
+/bin/
+/coverage.out
+/*.db
+/*.sqlite
+*.tmp
+.DS_Store
