@@ -19,6 +19,7 @@ const (
 	errorBudget     = -32011
 	errorDuplicate  = -32012
 	errorDownstream = -32013
+	errorEvidence   = -32014
 )
 
 type Authorizer interface {
@@ -27,6 +28,12 @@ type Authorizer interface {
 
 type Downstream interface {
 	Execute(context.Context, Invocation) (any, error)
+}
+
+type EvidenceRecorder interface {
+	RecordDecision(context.Context, domain.Request, gateway.Decision, string) error
+	RecordCall(context.Context, domain.Request, gateway.Decision, string) error
+	RecordOutcome(context.Context, domain.Request, gateway.Decision, string, bool) error
 }
 
 type ToolCallParams struct {
@@ -66,13 +73,26 @@ type Handler struct {
 	downstream Downstream
 	clock      issuer.Clock
 	keys       *idempotencyKeys
+	recorder   EvidenceRecorder
 }
 
 func NewHandler(authorizer Authorizer, downstream Downstream, clock issuer.Clock) (*Handler, error) {
 	if authorizer == nil || downstream == nil || clock == nil {
 		return nil, errors.New("proxy requires authorizer, downstream, and clock")
 	}
-	return &Handler{authorizer: authorizer, downstream: downstream, clock: clock, keys: newIdempotencyKeys()}, nil
+	return &Handler{authorizer: authorizer, downstream: downstream, clock: clock, keys: newIdempotencyKeys(), recorder: noopRecorder{}}, nil
+}
+
+func NewHandlerWithRecorder(authorizer Authorizer, downstream Downstream, clock issuer.Clock, recorder EvidenceRecorder) (*Handler, error) {
+	if recorder == nil {
+		return nil, errors.New("proxy evidence recorder is required")
+	}
+	handler, err := NewHandler(authorizer, downstream, clock)
+	if err != nil {
+		return nil, err
+	}
+	handler.recorder = recorder
+	return handler, nil
 }
 
 func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
@@ -117,6 +137,13 @@ func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	}
 	call := buildCall(rpcRequest.Params, definition, h.clock())
 	result := h.authorizer.Authorize(request.Context(), call)
+	if err := h.recorder.RecordDecision(request.Context(), call.Request, result.Decision, result.CredentialID()); err != nil {
+		if reserved {
+			h.keys.Release(rpcRequest.Params.IdempotencyKey)
+		}
+		h.writeError(writer, rpcRequest.ID, errorEvidence, "decision evidence could not be persisted", map[string]any{"reason_code": "EVIDENCE_FAILURE"})
+		return
+	}
 	if result.Decision.Outcome != policy.Allow || !result.Decision.CredentialMinted {
 		if reserved {
 			h.keys.Release(rpcRequest.Params.IdempotencyKey)
@@ -131,18 +158,45 @@ func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 		Scopes: append([]string(nil), result.Decision.GrantedScopes...), Arguments: rpcRequest.Params.Arguments,
 		credential: result.BoundaryToken(),
 	}
+	if err := h.recorder.RecordCall(request.Context(), call.Request, result.Decision, result.CredentialID()); err != nil {
+		invocation.credential = ""
+		if reserved {
+			h.keys.Release(rpcRequest.Params.IdempotencyKey)
+		}
+		h.writeError(writer, rpcRequest.ID, errorEvidence, "call evidence could not be persisted", map[string]any{"reason_code": "EVIDENCE_FAILURE"})
+		return
+	}
 	response, err := h.downstream.Execute(request.Context(), invocation)
 	invocation.credential = ""
 	if reserved {
 		h.keys.Complete(rpcRequest.Params.IdempotencyKey)
 	}
 	if err != nil {
+		_ = h.recorder.RecordOutcome(request.Context(), call.Request, result.Decision, result.CredentialID(), false)
 		h.writeError(writer, rpcRequest.ID, errorDownstream, "mock downstream call failed", map[string]any{"reason_code": "DOWNSTREAM_FAILURE", "credential_id": result.CredentialID()})
+		return
+	}
+	if err := h.recorder.RecordOutcome(request.Context(), call.Request, result.Decision, result.CredentialID(), true); err != nil {
+		h.writeError(writer, rpcRequest.ID, errorEvidence, "outcome evidence could not be persisted", map[string]any{"reason_code": "EVIDENCE_FAILURE", "credential_id": result.CredentialID()})
 		return
 	}
 	h.writeResult(writer, rpcRequest.ID, map[string]any{
 		"content": response, "decision": result.Decision, "credential_id": result.CredentialID(),
 	})
+}
+
+type noopRecorder struct{}
+
+func (noopRecorder) RecordDecision(context.Context, domain.Request, gateway.Decision, string) error {
+	return nil
+}
+
+func (noopRecorder) RecordCall(context.Context, domain.Request, gateway.Decision, string) error {
+	return nil
+}
+
+func (noopRecorder) RecordOutcome(context.Context, domain.Request, gateway.Decision, string, bool) error {
+	return nil
 }
 
 func buildCall(params ToolCallParams, definition domain.ToolDefinition, now time.Time) gateway.Call {
