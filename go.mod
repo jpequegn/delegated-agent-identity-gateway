@@ -2,7 +2,10 @@ module github.com/jpequegn/delegated-agent-identity-gateway
 
 go 1.25.0
 
-require github.com/open-policy-agent/opa v1.18.2
+require (
+	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/open-policy-agent/opa v1.18.2
+)
 
 require (
 	github.com/agnivade/levenshtein v1.2.1 // indirect
