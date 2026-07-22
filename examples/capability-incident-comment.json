@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "capabilities/call",
+  "params": {
+    "agent_id": "agent-ops",
+    "capability_id": "incident.comment",
+    "grant_id": "grant-incident-comment",
+    "run_id": "run-example-incident-comment",
+    "nonce": "nonce-example-incident-comment",
+    "resource": "tenant/acme/incidents/inc-42"
+  }
+}

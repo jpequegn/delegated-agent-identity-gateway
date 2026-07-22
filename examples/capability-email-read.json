@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "capabilities/call",
+  "params": {
+    "agent_id": "agent-ops",
+    "capability_id": "email.read",
+    "grant_id": "grant-email-read",
+    "run_id": "run-example-email-read",
+    "nonce": "nonce-example-email-read",
+    "resource": "tenant/acme/mailboxes/inbox"
+  }
+}

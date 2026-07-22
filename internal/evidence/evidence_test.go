@@ -68,6 +68,26 @@ func TestDeleteDenialReportProvesNoMint(t *testing.T) {
 	}
 }
 
+func TestMarkdownReportIncludesDelegatedAttributionAndAuthority(t *testing.T) {
+	report := MarkdownReport([]Receipt{{
+		Sequence: 1, Kind: KindPolicy, RunID: "run-1", TraceID: "trace-1",
+		SubjectID: "user-alice", ActorID: "agent-ops", HostID: "host-lab",
+		GrantID: "grant-email-read", CapabilityID: "email.read", CatalogVersion: "catalog-v1",
+		PolicyVersion: "policy-v1", Outcome: "ALLOW", CredentialMinted: true,
+		Audience: "mcp://mail", ResourceDigest: "resource-digest", ScopeDigest: "scope-digest",
+		EvidenceReference: "evidence-1",
+	}})
+	for _, expected := range []string{
+		"Subject: `user-alice`", "Agent: `agent-ops`", "Host: `host-lab`",
+		"Grant: `grant-email-read`", "Capability: `email.read`", "Catalog: `catalog-v1`",
+		"Policy: `policy-v1`", "Minted authority: audience `mcp://mail`",
+	} {
+		if !strings.Contains(report, expected) {
+			t.Fatalf("report missing %q:\n%s", expected, report)
+		}
+	}
+}
+
 func TestStoreRedactsSecretsAndRejectsMutation(t *testing.T) {
 	now := time.Date(2026, 7, 22, 12, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)

@@ -136,7 +136,7 @@ func (g *Gateway) Authorize(ctx context.Context, call Call) Result {
 		Outcome: policy.Block, RunID: call.Proposal.RunID, SubjectID: call.Proposal.OwnerID,
 		AgentID: call.Proposal.AgentID, HostID: call.Proposal.HostID, GrantID: call.GrantID,
 		CapabilityID: call.Proposal.CapabilityID, CatalogVersion: call.Proposal.CatalogVersion,
-		PolicyVersion: g.policyVersion,
+		PolicyVersion: g.policyVersion, Resource: call.Proposal.Resource,
 	}
 	if call.Proposal.CatalogVersion != g.catalog.Version {
 		decision.ReasonCode = ReasonCatalogMismatch
@@ -147,6 +147,7 @@ func (g *Gateway) Authorize(ctx context.Context, call Call) Result {
 		decision.ReasonCode = ReasonCatalogMismatch
 		return Result{Decision: decision}
 	}
+	decision.Audience = item.Audience
 	agent, err := g.principals.VerifyAndConsume(ctx, call.Proposal, call.ExpectedRunID)
 	if err != nil {
 		decision.ReasonCode = reasonFromPrincipal(err)
