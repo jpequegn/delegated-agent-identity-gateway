@@ -82,6 +82,8 @@ func ExportJSONL(writer io.Writer, receipts []Receipt) error {
 			ReasonCode: receipt.ReasonCode, EvidenceReference: receipt.EvidenceReference,
 			Attributes: Sanitize(map[string]any{
 				"subject_id": receipt.SubjectID, "actor_id": receipt.ActorID,
+				"host_id": receipt.HostID, "grant_id": receipt.GrantID,
+				"capability_id": receipt.CapabilityID, "catalog_version": receipt.CatalogVersion,
 				"credential_id": receipt.CredentialID, "resource_digest": receipt.ResourceDigest,
 			}),
 		}

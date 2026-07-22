@@ -33,6 +33,10 @@ type Receipt struct {
 	TraceID           string         `json:"trace_id"`
 	SubjectID         string         `json:"subject_id"`
 	ActorID           string         `json:"actor_id"`
+	HostID            string         `json:"host_id,omitempty"`
+	GrantID           string         `json:"grant_id,omitempty"`
+	CapabilityID      string         `json:"capability_id,omitempty"`
+	CatalogVersion    string         `json:"catalog_version,omitempty"`
 	Tool              string         `json:"tool"`
 	Outcome           string         `json:"outcome,omitempty"`
 	ReasonCode        string         `json:"reason_code,omitempty"`
@@ -85,6 +89,10 @@ func (s *Store) initialize() error {
             trace_id TEXT NOT NULL,
             subject_id TEXT NOT NULL,
             actor_id TEXT NOT NULL,
+            host_id TEXT NOT NULL DEFAULT '',
+            grant_id TEXT NOT NULL DEFAULT '',
+            capability_id TEXT NOT NULL DEFAULT '',
+            catalog_version TEXT NOT NULL DEFAULT '',
             tool TEXT NOT NULL,
             outcome TEXT NOT NULL,
             reason_code TEXT NOT NULL,
@@ -104,6 +112,16 @@ func (s *Store) initialize() error {
 	for _, statement := range statements {
 		if _, err := s.db.Exec(statement); err != nil {
 			return fmt.Errorf("initialize evidence store: %w", err)
+		}
+	}
+	for _, column := range []string{
+		"host_id TEXT NOT NULL DEFAULT ''",
+		"grant_id TEXT NOT NULL DEFAULT ''",
+		"capability_id TEXT NOT NULL DEFAULT ''",
+		"catalog_version TEXT NOT NULL DEFAULT ''",
+	} {
+		if _, err := s.db.Exec("ALTER TABLE receipts ADD COLUMN " + column); err != nil && !strings.Contains(strings.ToLower(err.Error()), "duplicate column") {
+			return fmt.Errorf("migrate evidence store: %w", err)
 		}
 	}
 	return nil
@@ -137,13 +155,15 @@ func (s *Store) AppendBatch(ctx context.Context, receipts []Receipt) ([]Receipt,
 			return nil, fmt.Errorf("encode receipt details: %w", err)
 		}
 		result, err := transaction.ExecContext(ctx, `INSERT INTO receipts (
-            id, occurred_at, kind, run_id, trace_id, subject_id, actor_id, tool,
-            outcome, reason_code, policy_version, credential_id, credential_minted,
-            audience, resource_digest, scope_digest, delegation_digest,
-            evidence_reference, details_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, occurred_at, kind, run_id, trace_id, subject_id, actor_id,
+			host_id, grant_id, capability_id, catalog_version, tool,
+			outcome, reason_code, policy_version, credential_id, credential_minted,
+			audience, resource_digest, scope_digest, delegation_digest,
+			evidence_reference, details_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			receipt.ID, receipt.OccurredAt.UTC().Format(time.RFC3339Nano), receipt.Kind,
-			receipt.RunID, receipt.TraceID, receipt.SubjectID, receipt.ActorID, receipt.Tool,
+			receipt.RunID, receipt.TraceID, receipt.SubjectID, receipt.ActorID,
+			receipt.HostID, receipt.GrantID, receipt.CapabilityID, receipt.CatalogVersion, receipt.Tool,
 			receipt.Outcome, receipt.ReasonCode, receipt.PolicyVersion, receipt.CredentialID,
 			receipt.CredentialMinted, receipt.Audience, receipt.ResourceDigest,
 			receipt.ScopeDigest, receipt.DelegationDigest, receipt.EvidenceReference, string(details))
@@ -164,7 +184,8 @@ func (s *Store) AppendBatch(ctx context.Context, receipts []Receipt) ([]Receipt,
 
 func (s *Store) ListRun(ctx context.Context, runID string) ([]Receipt, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT sequence, id, occurred_at, kind, run_id, trace_id,
-        subject_id, actor_id, tool, outcome, reason_code, policy_version,
+		subject_id, actor_id, host_id, grant_id, capability_id, catalog_version,
+		tool, outcome, reason_code, policy_version,
         credential_id, credential_minted, audience, resource_digest, scope_digest,
         delegation_digest, evidence_reference, details_json
         FROM receipts WHERE run_id = ? ORDER BY sequence`, runID)
@@ -179,7 +200,8 @@ func (s *Store) ListRun(ctx context.Context, runID string) ([]Receipt, error) {
 		var details string
 		if err := rows.Scan(
 			&receipt.Sequence, &receipt.ID, &occurredAt, &receipt.Kind, &receipt.RunID, &receipt.TraceID,
-			&receipt.SubjectID, &receipt.ActorID, &receipt.Tool, &receipt.Outcome, &receipt.ReasonCode,
+			&receipt.SubjectID, &receipt.ActorID, &receipt.HostID, &receipt.GrantID,
+			&receipt.CapabilityID, &receipt.CatalogVersion, &receipt.Tool, &receipt.Outcome, &receipt.ReasonCode,
 			&receipt.PolicyVersion, &receipt.CredentialID, &receipt.CredentialMinted, &receipt.Audience,
 			&receipt.ResourceDigest, &receipt.ScopeDigest, &receipt.DelegationDigest,
 			&receipt.EvidenceReference, &details,

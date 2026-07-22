@@ -352,6 +352,37 @@ func (s *Store) Consume(ctx context.Context, match Match) (Grant, error) {
 	return grant, nil
 }
 
+func (s *Store) Validate(ctx context.Context, match Match) (Grant, error) {
+	grant, err := s.Get(ctx, match.GrantID)
+	if err != nil {
+		return Grant{}, err
+	}
+	if err := validateMatch(grant, match, s.clock().UTC()); err != nil {
+		return Grant{}, err
+	}
+	return grant, nil
+}
+
+func validateMatch(grant Grant, match Match, now time.Time) error {
+	if !grant.ExpiresAt.After(now) {
+		return grantError(ErrGrantExpired, "grant has expired")
+	}
+	if grant.Status == StatusExhausted || grant.UsedCalls >= grant.MaxCalls || grant.UsedCostCents+match.CostCents > grant.MaxCostCents {
+		return grantError(ErrGrantExhausted, "grant call or cost budget is exhausted")
+	}
+	if grant.Status != StatusActive {
+		return grantError(ErrGrantInactive, "grant is not active")
+	}
+	if match.SubjectID != grant.SubjectID || match.AgentID != grant.AgentID || match.CapabilityID != grant.CapabilityID ||
+		match.Environment != grant.Environment || !matchesResource(grant.ResourcePattern, match.Resource) {
+		return grantError(ErrGrantMismatch, "call does not match grant identity, capability, environment, or resource")
+	}
+	if match.CatalogVersion != grant.CatalogVersion {
+		return grantError(ErrGrantCatalogStale, "grant catalog version does not match")
+	}
+	return nil
+}
+
 func (s *Store) ApplyCatalogChanges(ctx context.Context, grantID, nextVersion string, changes []capability.Change) (Grant, error) {
 	grant, err := s.Get(ctx, grantID)
 	if err != nil {
